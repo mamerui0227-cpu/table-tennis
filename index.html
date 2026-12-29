@@ -219,7 +219,7 @@ function playerHit(){
  if(p.y>1.1&&top>.3&&pow>.5){t=.26;tz=-1.05;top=.3;pow=1.1;name='スマッシュ！';shake=.07;cheer(.08);}
  else{
   if(spin.top<-.3&&Math.abs(top)<.2){net=true;name='下回転に負けた';}
-  if(pow>.9&&rnd()<.45){tz-=rnd()*.5;tx*=1.25;name='力みすぎ';}
+  if(pow>.88&&rnd()<.48){tz-=rnd()*.5;tx*=1.25;name='力みすぎ';}
  }
  flick.t=0;hit(0,tx,tz,t,top,side,net,pow,name);
 }
@@ -352,7 +352,7 @@ function swing(power){
  if(now-swingAt>160)return;
  peak=Math.max(peak,power);
  const down=(b.p-a.p+540)%360-180<-10;
- flick={x:clamp((b.r-a.r)*3,-1.5,1.5),y:(down?-1:1)*Math.min(.8+peak*.8,2.5),t:now};
+ flick={x:clamp((b.r-a.r)*6,-2.5,2.5),y:(down?-1:1)*Math.min(.8+peak*.8,2.5),t:now};
  if(state==='serve'&&server===0&&now-serveAt>700)doServe(0,flick);
  else if(late&&state==='rally'&&last===0&&now-late.t<250){spin=late.spin;rally--;playerHit();}
 }
@@ -400,7 +400,7 @@ $('ex').onclick=()=>toMenu();
 
 /* ---- online: public WebSocket room server ---- */
 /* Renderで公開したWebSocketサーバーのURLに変更する */
-const WS_URL='wss://table-tennis-ayfs.onrender.com';
+const WS_URL='wss://YOUR-RENDER-SERVICE.onrender.com';
 const ost=t=>{$('ost').innerHTML=t.replace(/\d{4}/,'<strong>$&</strong>');};
 function send(o){if(rm)rm.presence({e:{n:++seq,...o}});}
 function sendBall(){send({k:'b',b:[p.x,p.y,p.z,v.x,v.y,v.z,acc.x,acc.y],s:spin,pl:plan,r:rally});}
@@ -547,7 +547,7 @@ function loop(now){
  const inc=state==='rally'&&last===1,out=state==='rally'&&last===0;
  const k2=Math.min(1,real*14);
  M2.y=motion?py:M2.y+((inc?clamp(p.y,.82,1.4):.95)-M2.y)*k2;
- M2.z+=((inc&&bounced?clamp(p.z+.04,.4,1.65):1.55)-M2.z)*k2;
+ M2.z+=((motion?1.55:(inc&&bounced?clamp(p.z+.04,.4,1.65):1.55))-M2.z)*k2;
  if(online){if(fp)F.lerp(new V(-fp[0],fp[1],-fp[2]),k);if(rm&&now-lastPosSend>50){lastPosSend=now;rm.presence({pos:[M2.x,M2.y,M2.z]});}}
  else{const fx=out?predict():0;
  F.x+=clamp(fx-F.x,-L.spd*dt,L.spd*dt);
