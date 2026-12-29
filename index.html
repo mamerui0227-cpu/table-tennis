@@ -17,8 +17,9 @@ h1,h2,#msg,.lv i,.tiles i,.cta b{font-family:'Dela Gothic One',system-ui,sans-se
 button{border:0;padding:13px 18px;font-family:inherit;font-size:16px;font-weight:800;color:var(--fg);background:var(--blue);cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);transition:transform .12s,filter .12s}
 button:active{transform:scale(.96);filter:brightness(1.3)}button:disabled{filter:grayscale(.7) brightness(.7)}button:focus-visible{outline:3px solid var(--ball);outline-offset:-5px}
 .sub{background:#ffffff1c;font-size:14px}
-#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:18px;background:linear-gradient(#050a1fdd,#050a1f00 28%,#050a1f00 52%,#050a1ff7 75%)}
+#menu{position:absolute;inset:0;display:flex;transition:background .4s ease;flex-direction:column;align-items:center;overflow:auto;padding:18px;background:linear-gradient(#050a1fdd,#050a1f00 28%,#050a1f00 52%,#050a1ff7 75%)}
 #wrap:is([data-scr=cpu],[data-scr=online],[data-scr=how],[data-scr=result],[data-scr=pause]) #menu{background:repeating-linear-gradient(115deg,#ffffff08 0 2px,#0000 2px 22px),#050a1fdd}
+#wrap[data-scr=guide] #menu{background:rgba(5,10,31,.52)}
 section{width:min(100%,360px);margin:auto 0;display:flex;flex-direction:column;gap:12px;animation:in .35s cubic-bezier(.2,.8,.2,1)}
 section[data-s=shop]{margin:auto 0 0}section[data-s=home]{flex:1;margin:0}
 @keyframes in{from{opacity:0;transform:translateX(32px)}}
@@ -54,7 +55,13 @@ p{margin:0;font-size:13px;line-height:1.9;color:#c8d4ee;text-align:center}p:empt
 #ral{position:absolute;right:14px;top:28%;font-size:68px;line-height:.9;text-align:center;color:var(--ball);pointer-events:none;text-shadow:0 4px 12px #000}#ral:not(:empty):after{content:'ラリー';display:block;font:800 11px system-ui;color:var(--fg)}
 #pz{position:absolute;top:10px;right:10px;width:46px;padding:11px 0;background:var(--panel)}#rc{position:absolute;top:58px;right:10px;padding:8px 14px;font-size:12px}
 #tr{position:absolute;left:8px;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#tr button{padding:10px 2px;font-size:12px;background:var(--panel)}#tr #ex{background:var(--red)}#st{grid-column:1/-1;text-align:center;font-weight:800;text-shadow:0 2px 6px #000}
-.menu :is(#sb,#info,#msg,#pz,#rc,#tr,#ral){display:none!important}
+.menu :is(#sb,#info,#msg,#pz,#rc,#tr,#ral,#hq){display:none!important}
+
+#hq{position:absolute;top:10px;left:10px;width:46px;height:46px;padding:0;border-radius:50%;clip-path:none;border:2px solid var(--ball);background:var(--panel);font:400 24px 'Dela Gothic One',system-ui}
+#gl h3{margin:14px 0 8px;font:400 16px 'Dela Gothic One',system-ui;color:var(--ball)}
+.sh{margin-bottom:8px;padding:10px 12px;background:var(--panel);border-left:5px solid var(--blue)}.sh p{margin:2px 0;text-align:left;font-size:12px;line-height:1.6}
+.sh dl{display:grid;grid-template-columns:54px 1fr;gap:4px 8px;margin:6px 0 0;font-size:13px}.sh dt{color:#aebbe0;font-size:11px}.sh dd{margin:0;font-weight:700}
+#gc{position:sticky;bottom:0;background:var(--hot);color:#1a0a00}
 </style>
 </head>
 <body>
@@ -69,6 +76,7 @@ p{margin:0;font-size:13px;line-height:1.9;color:#c8d4ee;text-align:center}p:empt
 <div id="tr" hidden><div id="st"></div><button data-k="c"></button><button data-k="s"></button><button data-k="h"></button><button data-k="v"></button><button data-k="l"></button><button id="ex">終了</button></div>
 <button id="rc" hidden>中心を合わせる</button>
 <button id="pz" aria-label="メニュー">II</button>
+<button id="hq" aria-label="球種ガイド" hidden>?</button>
 <div id="menu">
 <section data-s="home"><header><h1><small>本格</small>3D卓球</h1><div id="rec"></div></header><p id="note"></p>
 <button data-go="cpu" class="cta"><b>試合する</b><span>CPUと11点勝負</span></button>
@@ -88,6 +96,7 @@ p{margin:0;font-size:13px;line-height:1.9;color:#c8d4ee;text-align:center}p:empt
 <button id="mo">スマホを動かして操作する</button><p id="mst"></p><button id="mute" class="sub"></button><button data-go="home" class="sub">戻る</button></section>
 <section data-s="result" hidden><h2 id="ttl"></h2><p id="rs"></p><button id="again">もう一度</button><button data-go="home" class="sub">ホームへ</button></section>
 <section data-s="pause" hidden><h2>メニュー</h2><p id="pn"></p><button id="resume">続ける</button><button id="gh" class="sub">ホームへ戻る</button></section>
+<section data-s="guide" hidden><h2>球種と打ち方</h2><div id="gl"></div><button id="gc">練習に戻る</button></section>
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -172,7 +181,7 @@ const Hb=.784;
 const LV=[{spd:1.2,err:.15,pow:.25,reach:.2,mine:.25,ts:.75},{spd:2,err:.085,pow:.55,reach:.23,mine:.21,ts:.88},{spd:3.3,err:.035,pow:.85,reach:.26,mine:.17,ts:1}];
 const p=new V(0,1,1.45),v=new V(),acc=new V(0,-9.8,0);
 let state='menu',L=LV[1],level=1,score=[0,0],games=[0,0],first=0,server=0,last=0,bounced=false,missed=false,plan=null,timer=0,winner=0,rally=0,shake=0,spin={top:0,side:0,pow:0};
-let px=.5,hist=[],flick={x:0,y:0,t:0},mt;
+let px=.5,hist=[],flick={x:0,y:0,t:0},lastBlockAt=0,mt;
 let online=false,rm=null,seq=0,fp=null,gone=0,joining=false;const op=()=>online?'相手':'CPU';
 function msg(h,ms=900){const m=$('msg');m.innerHTML=h;m.className='';if(h){void m.offsetWidth;m.className='on';}clearTimeout(mt);mt=setTimeout(()=>m.className='',ms);}
 function hud(){for(const i of [0,1]){$('s'+i).textContent=score[i];$('g'+i).textContent=games[i];$('v'+i).textContent=server===i?'●':'';}}
@@ -216,11 +225,14 @@ function playerHit(){
  const off=clamp((p.x-me.position.x)/reach(),-1,1);
  let t=.66-.32*pow,tz=-(.6+.55*pow),tx=clamp(s.x*.25+off*.4,-.66,.66),net=false;
  let name=top>.3?'ドライブ':top<-.3?'カット':'ブロック';
- if(p.y>1.1&&top>.3&&pow>.5){t=.26;tz=-1.05;top=.3;pow=1.1;name='スマッシュ！';shake=.07;cheer(.08);}
+ // ブロック直後の素早い振りはドライブにせず、ブロック扱いにする
+ if(name==='ドライブ'&&performance.now()-lastBlockAt<320){top=0;name='ブロック';}
+ if(p.y>1.1&&top>.3&&pow>.5&&performance.now()-lastBlockAt>320){t=.26;tz=-1.05;top=.3;pow=1.1;name='スマッシュ！';shake=.07;cheer(.08);}
  else{
   if(spin.top<-.3&&Math.abs(top)<.2){net=true;name='下回転に負けた';}
   if(pow>.88&&rnd()<.48){tz-=rnd()*.5;tx*=1.25;name='力みすぎ';}
  }
+ if(name==='ブロック')lastBlockAt=performance.now();
  flick.t=0;hit(0,tx,tz,t,top,side,net,pow,name);
 }
 function cpuHit(){
@@ -377,7 +389,7 @@ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.datase
 label();
 function setTrain(on){
  train=on;feed=null;machine.visible=on;for(const o of [man,arm,arm2,foe])o.visible=!on;
- $('tr').hidden=!on;$('sb').hidden=on;
+ $('tr').hidden=!on;$('sb').hidden=on;$('hq').hidden=!on;
 }
 function toFeed(t=.9){state='feed';timer=t;plan=null;late=null;feed=null;}
 function shoot(){
@@ -530,6 +542,28 @@ $('again').onclick=()=>document.querySelector('[data-l="'+level+'"]').click();
 $('pz').onclick=()=>{paused=true;$('pn').textContent=online?'オンライン中は時間が止まりません。':'一時停止しています。';show('pause');};
 $('resume').onclick=()=>show('');
 $('gh').onclick=()=>toMenu();
+$('gl').innerHTML=[
+ ['来る球の返し方'],
+ ['上回転','弾んだあと伸びる。当てるだけ（ブロック）で返せる。ドライブで返すと強い。'],
+ ['下回転','弾んだあと止まる。ブロックするとネットになるので、上か下へしっかり打つ。'],
+ ['無回転','素直な球。どの打ち方でも返せる。'],
+ ['左曲がり・右曲がり','曲がりながら来る。黄色い輪にラケットを合わせる。'],
+ ['打ち方'],
+ ['ドライブ','上回転で伸びる攻撃の基本。','球が当たる直前に上へはじく','素早く振り上げる'],
+ ['カット','弾んで止まる下回転。','直前に下へはじく','振り下ろす'],
+ ['ブロック','当てるだけの安定打。','はじかず位置を合わせる','振らずに合わせる'],
+ ['スマッシュ','高く弾んだ球を叩く決め球。練習は「高さ：高い」が狙いやすい。','高い球を上へ速くはじく','高い球を強く振り上げる'],
+ ['コース打ち分け・横回転','ラケットの右寄りで当てると右へ、左寄りなら左へ飛ぶ。','斜めにはじく','振りながら左右にひねる'],
+ ['力みすぎに注意','指で速くはじきすぎると、アウトしやすくなる。'],
+ ['サーブ（試合中）'],
+ ['普通のサーブ','回転の少ない基本のサーブ。','タップ','画面をタップ'],
+ ['上回転サーブ','弾んで伸びる。速く打つほど深くなる。','上へはじいて離す','素早く振り上げる'],
+ ['下回転サーブ','弾んで止まる。','下へはじいて離す','振り下ろす'],
+ ['横回転まじりのサーブ','弾んで横に曲がる。','斜めにはじいて離す','振りながら左右にひねる']
+].map(([n,d,f,m])=>d?'<div class="sh"><b>'+n+'</b><p>'+d+'</p>'+(f?'<dl><dt>指</dt><dd>'+f+'</dd><dt>スマホ</dt><dd>'+m+'</dd></dl>':'')+'</div>':'<h3>'+n+'</h3>').join('');
+$('hq').onclick=()=>{paused=true;snd(520,.15);show('guide');$('menu').scrollTop=0;};
+$('gc').onclick=()=>show('');
+
 const muteLabel=()=>{$('mute').textContent='サウンド：'+(sv.m?'オフ':'オン');};
 $('mute').onclick=()=>{sv.m=sv.m?0:1;save();muteLabel();};muteLabel();
 const fxm=add(new THREE.RingGeometry(.03,.045,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthTest:false,side:THREE.DoubleSide}));
