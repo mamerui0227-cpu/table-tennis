@@ -185,6 +185,8 @@ let px=.5,hist=[],flick={x:0,y:0,t:0},lastBlockAt=0,mt;
 let online=false,rm=null,seq=0,fp=null,gone=0,joining=false;const op=()=>online?'相手':'CPU';
 function msg(h,ms=900){const m=$('msg');m.innerHTML=h;m.className='';if(h){void m.offsetWidth;m.className='on';}clearTimeout(mt);mt=setTimeout(()=>m.className='',ms);}
 function hud(){for(const i of [0,1]){$('s'+i).textContent=score[i];$('g'+i).textContent=games[i];$('v'+i).textContent=server===i?'●':'';}}
+/* 無回転の球は左右に小さくブレる。zの奇関数なのでオンラインの相手側でも同じ軌道になる */
+function wob(z){if(Math.abs(spin.top)>=.15||Math.abs(spin.side)>=.15)return 0;const n=rally*12.9+spin.pow*78;return (Math.sin(n)<0?-.03:.03)*Math.sin((5+Math.abs(Math.cos(n))*2)*z);}
 function launch(tx,tz,t,top,side){
  acc.set(side*2.2,-9.8-top*5,0);
  for(let i=0;i<30;i++){
@@ -233,6 +235,7 @@ function playerHit(){
   if(pow>.88&&rnd()<.48){tz-=rnd()*.5;tx*=1.25;name='力みすぎ';}
  }
  if(name==='ブロック')lastBlockAt=performance.now();
+ if(Math.abs(top)<=.3){top=0;side=0;} // ブロックは無回転
  flick.t=0;hit(0,tx,tz,t,top,side,net,pow,name);
 }
 function cpuHit(){
@@ -240,7 +243,7 @@ function cpuHit(){
  if(p.y>1.12&&level){t=.36-level*.03;top=.3;pow=1;name='CPUスマッシュ';}
  const hard=spin.pow+Math.abs(spin.top)*.3+Math.abs(spin.side)*.3;
  if(rnd()<L.err*(.5+2.5*hard)){rnd()<.5?net=true:tz=1.65;name='';}
- hit(1,tx,tz,t,top,(rnd()-.5)*level*.6,net,pow,name);
+ hit(1,tx,tz,t,top,top?(rnd()-.5)*level*.6:0,net,pow,name);
 }
 function point(w,r){
  if(state!=='rally')return;
@@ -268,7 +271,7 @@ function onBounce(side){
  if(train&&side===1&&last===0){ok++;state='point';timer=.7;msg('ナイス！',500);}
 }
 function step(h){
- const oz=p.z;v.addScaledVector(acc,h);p.addScaledVector(v,h);
+ const oz=p.z;v.addScaledVector(acc,h);p.addScaledVector(v,h);p.x+=wob(p.z)-wob(oz);
  if(oz*p.z<0&&Math.abs(p.x)<.93&&p.y<.93&&p.y>.75){
   if(p.y>.9){v.y=1;v.z*=.4;msg('ネットイン！');}else{p.z=oz;v.z*=-.15;v.x*=.3;}
   snd(260,.25);
@@ -288,7 +291,7 @@ function contact(){
 function predict(){
  const q=p.clone(),w=v.clone();let b=bounced;
  for(let i=0;i<200;i++){
-  w.addScaledVector(acc,.01);q.addScaledVector(w,.01);
+  const oz=q.z;w.addScaledVector(acc,.01);q.addScaledVector(w,.01);q.x+=wob(q.z)-wob(oz);
   if(q.y<Hb&&w.y<0&&Math.abs(q.x)<.77&&Math.abs(q.z)<1.38){w.y*=-.88;if(q.z<0)b=true;}
   if(b&&q.z<0&&(q.z<-1.5||w.y<0))break;
  }
@@ -299,7 +302,7 @@ const ring=add(new THREE.TorusGeometry(.07,.007,8,32),new THREE.MeshBasicMateria
 function aim(d=1){
  const q=p.clone(),w=v.clone(),a=acc.clone();let b=bounced;
  for(let i=0;i<300;i++){
-  w.addScaledVector(a,.006);q.addScaledVector(w,.006);
+  const oz=q.z;w.addScaledVector(a,.006);q.addScaledVector(w,.006);q.x+=wob(q.z)-wob(oz);
   if(!b&&w.y<0&&q.y<Hb&&q.z*d>0&&q.z*d<1.39&&Math.abs(q.x)<.778){b=true;q.y=Hb;w.y=feed?feed.vy:w.y*-.88*(1-spin.top*.12);w.z*=1+spin.top*.18;w.x+=spin.side*.35;a.set(0,-9.8-spin.top*2,0);}
   if(b&&(q.z*d>=1.5||(w.y<0&&q.y<.98&&q.z*d>.25)))return q;
  }
@@ -546,12 +549,12 @@ $('gl').innerHTML=[
  ['来る球の返し方'],
  ['上回転','弾んだあと伸びる。当てるだけ（ブロック）で返せる。ドライブで返すと強い。'],
  ['下回転','弾んだあと止まる。ブロックするとネットになるので、上か下へしっかり打つ。'],
- ['無回転','素直な球。どの打ち方でも返せる。'],
+ ['無回転','回転がなく、左右に少しブレながら来る。どの打ち方でも返せる。'],
  ['左曲がり・右曲がり','曲がりながら来る。黄色い輪にラケットを合わせる。'],
  ['打ち方'],
  ['ドライブ','上回転で伸びる攻撃の基本。','球が当たる直前に上へはじく','素早く振り上げる'],
  ['カット','弾んで止まる下回転。','直前に下へはじく','振り下ろす'],
- ['ブロック','当てるだけの安定打。','はじかず位置を合わせる','振らずに合わせる'],
+ ['ブロック','当てるだけの安定打。無回転になり、少しブレて飛ぶ。','はじかず位置を合わせる','振らずに合わせる'],
  ['スマッシュ','高く弾んだ球を叩く決め球。練習は「高さ：高い」が狙いやすい。','高い球を上へ速くはじく','高い球を強く振り上げる'],
  ['コース打ち分け・横回転','ラケットの右寄りで当てると右へ、左寄りなら左へ飛ぶ。','斜めにはじく','振りながら左右にひねる'],
  ['力みすぎに注意','指で速くはじきすぎると、アウトしやすくなる。'],
