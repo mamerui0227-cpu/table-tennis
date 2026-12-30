@@ -412,7 +412,7 @@ $('ex').onclick=()=>toMenu();
 
 /* ---- online: public WebSocket room server ---- */
 /* Renderで公開したWebSocketサーバーのURLに変更する */
-const WS_URL='wss://YOUR-RENDER-SERVICE.onrender.com';
+const WS_URL='wss://table-tennis-ayfs.onrender.com';
 const ost=t=>{$('ost').innerHTML=t.replace(/\d{4}/,'<strong>$&</strong>');};
 function send(o){if(rm)rm.presence({e:{n:++seq,...o}});}
 function sendBall(){send({k:'b',b:[p.x,p.y,p.z,v.x,v.y,v.z,acc.x,acc.y],s:spin,pl:plan,r:rally});}
