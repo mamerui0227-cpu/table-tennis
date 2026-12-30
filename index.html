@@ -94,7 +94,7 @@ p{margin:0;font-size:13px;line-height:1.9;color:#c8d4ee;text-align:center}p:empt
 <p id="ost"></p><button data-go="home" class="sub">戻る</button></section>
 <section data-s="shop" hidden><div class="top"><h2 id="sn"></h2><span class="coin" id="coin"></span></div><div class="row tabs"><button data-tab="0">ラケット</button><button data-tab="1">エフェクト</button></div><div id="sw"></div><div id="fw"></div><button id="buy"></button><button data-go="home" class="sub">戻る</button></section>
 <section data-s="how" hidden><h2>遊び方</h2>
-<p><b>左右に傾ける</b>と移動、<b>起こす・寝かせる</b>で高さ。<br><b>素早く振る</b>とドライブ、<b>振り下ろす</b>とカット。<br>指やマウスでは、はじいて打ち分けます。<br>球の来る位置にラケットを合わせよう。<br>画面の自動回転はオフに。</p>
+<p><b>左右に傾ける</b>と移動、<b>起こす・寝かせる</b>で高さ。<br><b>素早く振る</b>とドライブ、<b>振り下ろす</b>とカット。<br>当たる瞬間に<b>画面をタップ</b>しないとブロックになります。<br>指やマウスでは、はじいて打ち分けます。<br>球の来る位置にラケットを合わせよう。<br>画面の自動回転はオフに。</p>
 <button id="mo">スマホを動かして操作する</button><p id="mst"></p><button id="mute" class="sub"></button><button data-go="home" class="sub">戻る</button></section>
 <section data-s="result" hidden><h2 id="ttl"></h2><p id="rs"></p><p id="rmsg"></p><button id="again">連戦する</button><button data-go="home" class="sub">ホームへ</button></section>
 <section data-s="pause" hidden><h2>メニュー</h2><p id="pn"></p><button id="resume">続ける</button><button id="gh" class="sub">ホームへ戻る</button></section>
@@ -218,7 +218,8 @@ function hit(who,tx,tz,t,top,side,net,pow,name){
  (who?foe:me).userData.sw=1;snd(who?680:800,.3+pow*.4,.07);msg(name,700);boom(who);if(online&&!who)sendBall();
 }
 function playerHit(){
- const s=performance.now()-flick.t<450?flick:{x:0,y:0};
+ const tapped=!motion||tapOk&&performance.now()-tapAt<300;
+ const s=tapped&&performance.now()-flick.t<450?flick:{x:0,y:0};
  late=Math.abs(s.y)<.7?{t:performance.now(),spin}:null;
  let pow=Math.min((Math.abs(s.y)+Math.abs(s.x)*.25)/3.2,1),top=clamp(s.y/1.6,-1,1),side=clamp(s.x/2.5,-1,1);
  const off=clamp((p.x-me.position.x)/reach(),-1,1);
@@ -319,7 +320,9 @@ function track(e){
  if(hist.length>1){const a=hist[0],d=Math.max(now-a.t,30)/1000,x=(q.x-a.x)/d,y=(a.y-q.y)/d;
   if(Math.abs(y)>.5&&(now-flick.t>250||Math.hypot(x,y)>Math.hypot(flick.x,flick.y)))flick={x,y,t:now};}
 }
-cv.addEventListener('pointerdown',e=>{hist=[];if(!motion)flick={x:0,y:0,t:0};cv.setPointerCapture(e.pointerId);track(e);});
+/* スマホ操作では、打つ瞬間の画面タップが必要。連打（0.35秒以内の押し直し）は無効 */
+let tapAt=0,tapOk=false;
+cv.addEventListener('pointerdown',e=>{const n=performance.now();tapOk=n-tapAt>350;tapAt=n;hist=[];if(!motion)flick={x:0,y:0,t:0};cv.setPointerCapture(e.pointerId);track(e);});
 cv.addEventListener('pointermove',track);
 cv.addEventListener('pointerup',e=>{track(e);if(state==='serve'&&server===0)doServe(0,flick);});
 let motion=false,mstate='',base=null,samples=[],serveAt=0,late=null,bp=0,py=1.05,preY=1.05,swingAt=0,preX=0,peak=0,train=false,feed=null,ok=0,shots=0;
@@ -702,11 +705,11 @@ $('gl').innerHTML=[
  ['無回転','回転がなく、左右に少しブレながら来る。どの打ち方でも返せる。'],
  ['左曲がり・右曲がり','曲がりながら来る。曲がる先を読んでラケットを合わせる。'],
  ['打ち方'],
- ['ドライブ','上回転で伸びる攻撃の基本。','球が当たる直前に上へはじく','素早く振り上げる'],
- ['カット','弾んで止まる下回転。','直前に下へはじく','振り下ろす'],
- ['ブロック','当てるだけの打ち方。無回転になり、少しブレて飛ぶ。行き先は自分にもわからない。','はじかず位置を合わせる','振らずに合わせる'],
- ['スマッシュ','高く弾んだ球を叩く決め球。練習は「高さ：高い」が狙いやすい。','高い球を上へ速くはじく','高い球を強く振り上げる'],
- ['コース打ち分け・横回転','ラケットの右寄りで当てると右へ、左寄りなら左へ飛ぶ。','斜めにはじく','振りながら左右にひねる'],
+ ['ドライブ','上回転で伸びる攻撃の基本。','球が当たる直前に上へはじく','タップしながら素早く振り上げる'],
+ ['カット','弾んで止まる下回転。','直前に下へはじく','タップしながら振り下ろす'],
+ ['ブロック','当てるだけの打ち方。無回転になり、少しブレて飛ぶ。行き先は自分にもわからない。','はじかず位置を合わせる','タップせずに合わせる'],
+ ['スマッシュ','高く弾んだ球を叩く決め球。練習は「高さ：高い」が狙いやすい。','高い球を上へ速くはじく','タップしながら強く振り上げる'],
+ ['コース打ち分け・横回転','ラケットの右寄りで当てると右へ、左寄りなら左へ飛ぶ。','斜めにはじく','タップしながら左右にひねって振る'],
  ['力みすぎに注意','指で速くはじきすぎると、アウトしやすくなる。'],
  ['サーブ（試合中）'],
  ['普通のサーブ','回転の少ない基本のサーブ。','タップ','画面をタップ'],
@@ -770,7 +773,7 @@ function loop(now){
  if(scr==='shop'&&tab===1&&(fxWait-=real)<0){fxWait=.9;burst(new V(0,1.27,1.95),pick);}
  cf.visible=rnd()<(state==='point'?.5:.03);if(cf.visible)cf.position.set(rnd()*9-4.5,.8+rnd()*1.6,-5.3-rnd()*1.8);
  if(train)$('st').textContent='返球成功 '+ok+' / '+shots;
- $('ral').textContent=!train&&state==='rally'&&rally>1?rally:'';$('info').textContent=train||state==='menu'||rally>1?'':motion?'左右に傾ける：移動　起こす・寝かせる：高さ':'上へはじく：ドライブ　下へ：カット';
+ $('ral').textContent=!train&&state==='rally'&&rally>1?rally:'';$('info').textContent=train||state==='menu'||rally>1?'':motion?'当たる瞬間にタップ（しないとブロック）':'上へはじく：ドライブ　下へ：カット';
  rd.render(sc,cam);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
